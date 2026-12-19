@@ -1,0 +1,60 @@
+# Conservative built-in policy for React_todo.
+# Built-in rules only. No baseline, packs, or plugins.
+# required-tests is omitted: this tree has no test files, so that rule
+# would fail the current sources for existing debt.
+#
+# Languages:
+# - JavaScript (.js) is analyzed for imports.
+# - CSS and HTML are not analyzed by Axiomlet 0.4.3. Path rules still apply.
+# - Vendored node_modules is committed. Exclude it so vendor cycles and
+#   third-party imports are not treated as application policy.
+version: 1
+
+exclude:
+  - "node_modules/**"
+
+rules:
+  # Keep the React UI and the webpack config from depending on each other.
+  # Current src files import React packages, CSS, and ./App only.
+  # webpack.config.js requires path and html-webpack-plugin only.
+  architecture-boundaries:
+    severity: error
+    options:
+      layers:
+        - name: app
+          paths:
+            - "src/**"
+          mayImport:
+            - app
+        - name: build
+          paths:
+            - "webpack.config.js"
+          mayImport:
+            - build
+
+  no-circular-dependencies:
+    severity: error
+    options:
+      ignoreTypeOnly: true
+
+  # First-party sources do not import these packages. Literal names also
+  # match subpath imports.
+  no-forbidden-imports:
+    severity: error
+    options:
+      forbidden:
+        - lodash
+        - jquery
+        - moment
+        - underscore
+
+  # Warn when toolchain or lock files change. Warning severity keeps
+  # existing files from failing a check.
+  protected-paths:
+    severity: warning
+    options:
+      paths:
+        - webpack.config.js
+        - package.json
+        - package-lock.json
+        - .babelrc
